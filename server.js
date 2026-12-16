@@ -1,6 +1,7 @@
 const express = require('express');
 const session = require('express-session');
 const path = require('node:path');
+const fs = require('node:fs');
 const crypto = require('node:crypto');
 
 const app = express();
@@ -8,10 +9,20 @@ const port = process.env.PORT || 3000;
 const REDIRECT_URI = 'https://rob-run-hungary-dashboard-production.up.railway.app/auth/discord/callback';
 const CLIENT_ID = process.env.DISCORD_CLIENT_ID || '1582880168387805326';
 const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET;
+const DATA_DIR = process.env.DATA_DIR || '/data';
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const CONFIG_FILE = path.join(DATA_DIR, 'dashboard-config.json');
+const readConfigs = () => { try { return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch { return { guilds: {} }; } };
+let configs = readConfigs();
+const saveConfigs = () => {
+  const temp = CONFIG_FILE + '.tmp';
+  fs.writeFileSync(temp, JSON.stringify(configs, null, 2), { mode: 0o600 });
+  fs.renameSync(temp, CONFIG_FILE);
+};
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json());
+app.use(express.json({ limit: '32kb' }));
 app.use(session({
   name: 'rrh.sid',
   secret: process.env.SESSION_SECRET || crypto.randomBytes(48).toString('hex'),
@@ -29,18 +40,31 @@ const discordApi = async (url, token) => {
   if (!response.ok) throw new Error(data.message || 'Discord API hiba: ' + response.status);
   return data;
 };
+async function requireGuildManager(req, res, next) {
+  const guildId = String(req.params.guildId || '');
+  if (!/^\d{17,20}$/.test(guildId)) return res.status(400).json({ error: 'Érvénytelen szerverazonosító.' });
+  try {
+    const guilds = await discordApi('/users/@me/guilds', req.session.discordAccessToken);
+    const guild = guilds.find(g => g.id === guildId);
+    if (!guild || !(guild.owner || (BigInt(guild.permissions) & 0x8n) === 0x8n || (BigInt(guild.permissions) & 0x20n) === 0x20n)) {
+      return res.status(403).json({ error: 'Ehhez a szerverhez nincs kezelési jogosultságod.' });
+    }
+    req.guildId = guildId;
+    next();
+  } catch (error) {
+    return res.status(502).json({ error: 'A Discord-jogosultság ellenőrzése nem sikerült.' });
+  }
+}
+const defaultConfig = () => ({
+  raid: { raidRoleId: '', notificationChannelId: '' },
+  moderation: { logChannelId: '', defaultTimeoutMinutes: 10, enabledCommands: ['warn','warnings','clearwarns','timeout','untimeout','kick','ban','tempban','unban','purge','lock','unlock','slowmode','userinfo','history','modstats'] }
+});
 
 app.get('/auth/discord', (req, res) => {
-  if (!CLIENT_SECRET) return res.status(503).send('A Discord OAuth még nincs teljesen beállítva. Hiányzik a DISCORD_CLIENT_SECRET Railway változó.');
+  if (!CLIENT_SECRET) return res.status(503).send('Hiányzik a DISCORD_CLIENT_SECRET Railway változó.');
   const state = crypto.randomBytes(24).toString('hex');
   req.session.oauthState = state;
-  const params = new URLSearchParams({
-    client_id: CLIENT_ID,
-    redirect_uri: REDIRECT_URI,
-    response_type: 'code',
-    scope: 'identify guilds',
-    state
-  });
+  const params = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: REDIRECT_URI, response_type: 'code', scope: 'identify guilds', state });
   res.redirect('https://discord.com/oauth2/authorize?' + params.toString());
 });
 
@@ -52,23 +76,14 @@ app.get('/auth/discord/callback', async (req, res) => {
     delete req.session.oauthState;
     if (!CLIENT_SECRET) return res.status(503).send('Hiányzik a DISCORD_CLIENT_SECRET beállítás.');
     const tokenResponse = await fetch('https://discord.com/api/v10/oauth2/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        client_id: CLIENT_ID,
-        client_secret: CLIENT_SECRET,
-        grant_type: 'authorization_code',
-        code: String(code),
-        redirect_uri: REDIRECT_URI
-      })
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, grant_type: 'authorization_code', code: String(code), redirect_uri: REDIRECT_URI })
     });
     const tokens = await tokenResponse.json();
     if (!tokenResponse.ok) throw new Error(tokens.error_description || tokens.error || 'Token csere sikertelen.');
     const user = await discordApi('/users/@me', tokens.access_token);
     req.session.discordUser = { id: user.id, username: user.username, global_name: user.global_name, avatar: user.avatar };
     req.session.discordAccessToken = tokens.access_token;
-    req.session.discordRefreshToken = tokens.refresh_token;
-    req.session.discordTokenExpiresAt = Date.now() + (tokens.expires_in || 604800) * 1000;
     res.redirect('/dashboard');
   } catch (error) {
     console.error('Discord OAuth callback:', error.message);
@@ -80,7 +95,6 @@ app.get('/api/me', (req, res) => {
   if (!req.session.discordUser) return res.json({ loggedIn: false });
   res.json({ loggedIn: true, user: req.session.discordUser });
 });
-
 app.get('/api/guilds', requireAuth, async (req, res) => {
   try {
     const guilds = await discordApi('/users/@me/guilds', req.session.discordAccessToken);
@@ -92,11 +106,29 @@ app.get('/api/guilds', requireAuth, async (req, res) => {
     res.status(502).json({ error: 'Nem sikerült lekérni a Discord-szervereket. Jelentkezz be újra.' });
   }
 });
-
-app.post('/auth/logout', (req, res) => {
-  req.session.destroy(() => res.json({ ok: true }));
+app.get('/api/config/:guildId', requireAuth, requireGuildManager, (req, res) => {
+  res.json(configs.guilds[req.guildId] || defaultConfig());
+});
+app.put('/api/config/:guildId', requireAuth, requireGuildManager, (req, res) => {
+  const body = req.body || {};
+  const raid = body.raid || {}, moderation = body.moderation || {};
+  const id = v => typeof v === 'string' && /^\d{17,20}$/.test(v) ? v : '';
+  const minutes = Number(moderation.defaultTimeoutMinutes);
+  const allowed = new Set(defaultConfig().moderation.enabledCommands);
+  const enabledCommands = Array.isArray(moderation.enabledCommands) ? [...new Set(moderation.enabledCommands.filter(x => allowed.has(x)))] : defaultConfig().moderation.enabledCommands;
+  configs.guilds[req.guildId] = {
+    raid: { raidRoleId: id(raid.raidRoleId), notificationChannelId: id(raid.notificationChannelId) },
+    moderation: {
+      logChannelId: id(moderation.logChannelId),
+      defaultTimeoutMinutes: Number.isInteger(minutes) ? Math.min(40320, Math.max(1, minutes)) : 10,
+      enabledCommands
+    }
+  };
+  saveConfigs();
+  res.json({ ok: true, config: configs.guilds[req.guildId], note: 'A beállítások a vezérlőpult tárhelyére mentődtek. A futó botokkal való szinkronizálás külön integrációs lépés.' });
 });
 
+app.post('/auth/logout', (req, res) => req.session.destroy(() => res.json({ ok: true })));
 app.get('/health', (req, res) => res.json({ ok: true, service: 'rob-run-hungary-dashboard' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/dashboard', (req, res) => {
