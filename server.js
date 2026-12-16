@@ -14,7 +14,7 @@ app.set('trust proxy', 1);
 app.use(express.json());
 app.use(session({
   name: 'rrh.sid',
-  secret: process.env.SESSION_SECRET || 'CHANGE_THIS_SESSION_SECRET_BEFORE_LOGIN',
+  secret: process.env.SESSION_SECRET || crypto.randomBytes(48).toString('hex'),
   resave: false,
   saveUninitialized: false,
   cookie: { httpOnly: true, secure: 'auto', sameSite: 'lax', maxAge: 7 * 24 * 60 * 60 * 1000 }
