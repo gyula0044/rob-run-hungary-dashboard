@@ -1,11 +1,10 @@
 {
   "name": "rob-run-hungary-dashboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "scripts": {
-    "start": "node server.js"
-  },
+  "scripts": { "start": "node server.js" },
   "dependencies": {
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
   }
 }
