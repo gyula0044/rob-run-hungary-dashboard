@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vezérlőpult | ROB RUN HUNGARY</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><a class="brand" href="/">RR <b>ROB RUN HUNGARY</b></a><nav><a href="/">Főoldal</a><button id="logout" class="navbtn">Kilépés</button></nav></header>
+<main><section class="hero"><small>DISCORD ADMINISZTRÁCIÓ</small><h1>Botkezelő <em>vezérlőpult</em></h1><p id="welcome">Szerverek betöltése…</p></section>
+<section><h2>Válaszd ki a Discord-szervert</h2><p>Csak azok a szerverek jelennek meg, ahol tulajdonos vagy, vagy van szerverkezelési/adminisztrátori jogosultságod.</p><div id="guilds" class="cards"><article>Betöltés…</article></div></section>
+<section id="botsettings" hidden><small>KIVÁLASZTOTT SZERVER</small><h2 id="guildtitle"></h2><div class="cards">
+<article><h3>⚔ RAID Bot</h3><p>Bázisok, raid rang, raid panel és értesítések beállítása.</p><p class="muted">A webes beállítások összekötése a bot futó konfigurációjával még fejlesztés alatt áll.</p></article>
+<article><h3>🛡 Moderátor Bot</h3><p>Mute-idők, figyelmeztetések, kitiltások és naplócsatornák.</p><p class="muted">A webes beállítások összekötése a bot futó konfigurációjával még fejlesztés alatt áll.</p></article>
+<article><h3>◷ Aktivitásmérő</h3><p>Aktivitási panel, mérések és ranglisták.</p><p class="muted">A webes beállítások összekötése a bot futó konfigurációjával még fejlesztés alatt áll.</p></article>
+<article><h3>♟ Klán Bot</h3><p>Privát bot – csak a ROB RUN HUNGARY használhatja.</p><p class="muted">Más szerverek számára nem érhető el.</p></article>
+</div></section></main><footer>© 2026 ROB RUN HUNGARY · Biztonságos szerverenkénti vezérlőpult</footer>
+<script>
+const el=document.getElementById('guilds');
+fetch('/api/me').then(r=>r.json()).then(me=>{if(!me.loggedIn){location.href='/';return;}document.getElementById('welcome').textContent='Bejelentkezve: '+(me.user.global_name||me.user.username);return fetch('/api/guilds')}).then(r=>r.json()).then(data=>{if(!data)return;if(data.error){el.textContent=data.error;return;}el.innerHTML='';if(!data.guilds.length){el.innerHTML='<article>Nem találtunk kezelhető Discord-szervert.</article>';return;}data.guilds.forEach(g=>{const card=document.createElement('article');const title=document.createElement('h3');title.textContent=g.name;const info=document.createElement('p');info.textContent=g.owner?'Szervertulajdonos':'Kezelési jogosultság';const btn=document.createElement('button');btn.textContent='Szerver kiválasztása';btn.onclick=()=>{document.getElementById('guildtitle').textContent=g.name;document.getElementById('botsettings').hidden=false;document.getElementById('botsettings').scrollIntoView({behavior:'smooth'});};card.append(title,info,btn);el.append(card);});}).catch(()=>{el.textContent='Nem sikerült betölteni a szervereket. Próbálj újra belépni.'});
+document.getElementById('logout').onclick=async()=>{await fetch('/auth/logout',{method:'POST'});location.href='/';};
+</script></body></html>
