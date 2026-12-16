@@ -57,7 +57,7 @@ async function requireGuildManager(req, res, next) {
 }
 const defaultConfig = () => ({
   raid: { raidRoleId: '', notificationChannelId: '' },
-  moderation: { logChannelId: '', defaultTimeoutMinutes: 10, enabledCommands: ['warn','warnings','clearwarns','timeout','untimeout','kick','ban','tempban','unban','purge','lock','unlock','slowmode','userinfo','history','modstats'] }
+  moderation: { logChannelId: '', defaultTimeoutMinutes: 10, enabledCommands: ['warn','warnings','clearwarns','timeout','untimeout','kick','ban','tempban','unban','purge','lock','unlock','slowmode','userinfo','history','modstats','nickname','note','notes','automod'], automod: { enabled: false, blockInvites: false, spamLimit: 5, badWords: [] } }
 });
 
 app.get('/auth/discord', (req, res) => {
@@ -111,10 +111,10 @@ app.get('/api/config/:guildId', requireAuth, requireGuildManager, (req, res) => 
 });
 app.put('/api/config/:guildId', requireAuth, requireGuildManager, (req, res) => {
   const body = req.body || {};
-  const raid = body.raid || {}, moderation = body.moderation || {};
+  const raid = body.raid || {}, moderation = body.moderation || {}, automod = moderation.automod || {};
   const id = v => typeof v === 'string' && /^\d{17,20}$/.test(v) ? v : '';
   const minutes = Number(moderation.defaultTimeoutMinutes);
-  const allowed = new Set(defaultConfig().moderation.enabledCommands);
+  const allowed = new Set(defaultConfig().moderation.enabledCommands);\n  const badWords = Array.isArray(automod.badWords) ? [...new Set(automod.badWords.filter(x => typeof x === 'string').map(x => x.trim().toLowerCase()).filter(x => x.length > 0 && x.length <= 50))].slice(0, 100) : [];
   const enabledCommands = Array.isArray(moderation.enabledCommands) ? [...new Set(moderation.enabledCommands.filter(x => allowed.has(x)))] : defaultConfig().moderation.enabledCommands;
   configs.guilds[req.guildId] = {
     raid: { raidRoleId: id(raid.raidRoleId), notificationChannelId: id(raid.notificationChannelId) },
