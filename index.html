@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10071c">
+<title>BLK0201 – Stream Források</title>
+<style>
+:root{--violet:#b94dff;--purple:#7f27e8;--hot:#e16cff;--ice:#f6eaff;--yellow:#ffc928;--line:rgba(208,120,255,.92)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:#fff;font-family:Arial,Helvetica,sans-serif}
+body{isolation:isolate}
+#screen{position:relative;width:100vw;height:100vh;overflow:hidden;background:radial-gradient(ellipse at 68% 50%,rgba(93,20,155,.34),transparent 46%),radial-gradient(ellipse at 10% 12%,rgba(172,47,255,.2),transparent 42%),linear-gradient(135deg,#090611 0%,#10091c 52%,#05040a 100%)}
+#screen.live{background:transparent}
+#screen::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.14;background-image:linear-gradient(rgba(208,120,255,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(208,120,255,.17) 1px,transparent 1px);background-size:54px 54px}
+.character{position:absolute;z-index:1;right:2%;bottom:0;height:93%;max-width:48%;object-fit:contain;object-position:right bottom;opacity:.98;filter:drop-shadow(0 0 12px #bd54ff) drop-shadow(0 0 28px #8d32e5) drop-shadow(0 0 45px rgba(150,45,230,.45));pointer-events:none;user-select:none;animation:floaty 5s ease-in-out infinite}
+.live .character{height:82%;opacity:.22;right:4%}
+.vertical .character{right:-5%;bottom:3%;height:57%;max-width:100%}
+.vertical.live .character{right:-1%;bottom:21%;height:53%;opacity:.23}
+.copy{position:absolute;z-index:3;left:7%;top:32%;width:58%}
+.kicker{font-size:clamp(12px,1vw,22px);font-weight:800;letter-spacing:.42em;color:#e5c7ff;text-transform:uppercase}
+h1{font-size:clamp(54px,7vw,132px);font-weight:1000;font-style:italic;line-height:.95;margin:14px 0 0;text-shadow:0 0 10px #fff,0 0 28px var(--violet);animation:flicker 6s infinite}
+h1 em{color:#d98aff;font-style:italic}
+.neonline{height:3px;background:linear-gradient(90deg,transparent,var(--hot),#fff,var(--violet),transparent);box-shadow:0 0 14px var(--violet);animation:pulse 2.8s infinite}
+.copy .neonline{width:82%;margin:28px 0}
+.socials{position:absolute;z-index:4;left:6%;right:6%;bottom:5%;display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.social{padding:10px 16px;border:1px solid rgba(205,120,255,.68);border-radius:12px;background:rgba(15,8,27,.88);font-size:14px;font-weight:800;letter-spacing:.04em;box-shadow:0 0 15px rgba(160,63,224,.22)}
+.panel{position:absolute;z-index:3;border:2px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(17,9,31,.82),rgba(4,4,12,.76));box-shadow:0 0 9px rgba(186,78,255,.9),inset 0 0 22px rgba(137,39,207,.17),0 0 42px rgba(115,28,185,.22);overflow:hidden}
+.panel:before{content:"";position:absolute;inset:7px;border:1px solid rgba(255,255,255,.13);border-radius:13px;pointer-events:none}
+.tag{position:absolute;z-index:2;top:12px;left:18px;font-size:clamp(12px,1.4vw,22px);font-weight:900;letter-spacing:.16em;color:#f2dfff;text-shadow:0 0 12px var(--violet)}
+.game{left:2.5%;top:3%;width:72%;height:76%;background:rgba(7,4,16,.09);border-width:3px;animation:glow 4s infinite}
+.chat{right:2.5%;top:3%;width:21%;height:76%;padding:48px 18px 18px}
+.webcam{left:2.5%;bottom:4%;width:19%;height:14%;padding:14px 18px}
+.lower{position:absolute;z-index:4;left:24%;right:25%;bottom:4%;height:14%;display:flex;gap:12px}
+.lower .panel{position:relative;flex:1;min-width:0;padding:13px 15px}
+.small{display:block;color:#d9b7f5;font-size:clamp(10px,1vw,15px);font-weight:800;letter-spacing:.11em}
+.value{display:block;margin-top:8px;font-size:clamp(15px,1.5vw,23px);font-weight:900;text-shadow:0 0 9px var(--violet);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game .neonline{position:absolute;left:5%;right:5%;bottom:12px}
+.break-copy,.end-copy,.offline-copy{position:absolute;z-index:3;left:8%;top:36%;width:58%}
+.break-copy h1,.end-copy h1,.offline-copy h1{font-size:clamp(58px,8vw,140px)}
+.break-copy .neonline,.end-copy .neonline,.offline-copy .neonline{width:75%;margin:28px 0}
+.break-copy p,.end-copy p,.offline-copy p{font-size:clamp(18px,2vw,30px);font-weight:800;letter-spacing:.08em;color:#ebd8ff}
+.info-menu{position:absolute;z-index:4;left:4%;top:20%;bottom:7%;width:30%;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.menu-btn{min-height:62px;padding:12px 10px;border:1px solid rgba(213,133,255,.8);border-radius:12px;background:rgba(22,9,39,.91);color:#fff;font-weight:900;letter-spacing:.04em;cursor:pointer}
+.menu-btn.active,.menu-btn:hover{background:rgba(146,50,207,.55);box-shadow:0 0 18px var(--violet)}
+.info-content{position:absolute;z-index:4;left:37%;right:4%;top:20%;bottom:7%;padding:30px}
+.info-content h2{color:#efcaff;font-size:clamp(30px,3vw,54px);text-shadow:0 0 18px var(--violet);margin:0 0 20px}
+.info-content p{color:#f7efff;font-size:clamp(18px,1.7vw,28px);line-height:1.5;max-width:78%}
+.supports{position:absolute;z-index:4;left:3%;right:3%;bottom:5%;display:flex;gap:10px}
+.supports .panel{position:relative;flex:1;min-width:0;padding:14px 10px;text-align:center}
+.alert-box{position:absolute;z-index:4;left:50%;top:50%;width:min(88%,920px);min-height:200px;padding:28px 34px;text-align:center;transform:translate(-50%,-50%);animation:glow 3s infinite}
+.alert-box h1{font-size:clamp(36px,5vw,66px);margin:16px 0}
+.alert-box p{font-size:22px;font-weight:800;color:#e9d4ff}
+.chat-list{position:absolute;top:65px;left:18px;right:18px;bottom:18px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;overflow:hidden}
+.chat-message{padding:8px 10px;border-left:3px solid var(--violet);background:rgba(35,14,55,.8);font-size:clamp(14px,1.2vw,19px);overflow-wrap:anywhere;animation:fadeIn .25s ease-out}
+.chat-message strong{color:#e2baff;margin-right:7px}
+.events-grid{position:absolute;z-index:4;left:3%;right:3%;bottom:5%;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.events-grid .panel{position:relative;padding:14px 10px;text-align:center}
+.vertical .copy{left:6%;right:6%;top:25%;width:auto;text-align:center}
+.vertical .copy h1{font-size:clamp(54px,12vw,132px)}
+.vertical .socials{left:4%;right:4%;bottom:3%;justify-content:center;gap:7px}
+.vertical .social{font-size:clamp(10px,1.7vw,16px);padding:8px 10px}
+.vertical .v-head{position:absolute;z-index:4;left:5%;right:5%;top:3%;display:flex;justify-content:space-between;align-items:center}
+.vertical .v-head .kicker{letter-spacing:.2em}
+.vertical .v-game{left:3.5%;top:14%;width:93%;height:54%;background:rgba(6,3,12,.16);border-width:3px}
+.vertical .v-webcam{left:3.5%;top:71%;width:31%;height:15%;padding:14px}
+.vertical .v-chat{right:3.5%;top:71%;width:58%;height:15%;padding:42px 12px 10px}
+.vertical .v-lower{left:3.5%;right:3.5%;bottom:3%;height:9%;gap:7px}
+.vertical .v-lower .panel{padding:8px 5px;text-align:center}
+.vertical .v-lower .small{font-size:clamp(8px,1.45vw,13px);letter-spacing:.04em}
+.vertical .v-lower .value{font-size:clamp(10px,1.7vw,17px)}
+.vertical .info-menu{left:4%;right:4%;top:15%;bottom:auto;width:auto;grid-template-columns:1fr 1fr;gap:9px}
+.vertical .menu-btn{min-height:60px;font-size:clamp(11px,2vw,18px)}
+.vertical .info-content{left:4%;right:4%;top:49%;bottom:5%;padding:22px}
+.vertical .info-content p{max-width:100%;font-size:clamp(17px,3vw,28px)}
+.vertical .supports{left:3%;right:3%;bottom:4%;gap:7px}
+.vertical .supports .panel{padding:10px 6px}
+.vertical .supports .small{font-size:clamp(8px,1.5vw,14px);letter-spacing:.03em}
+.vertical .supports .value{font-size:clamp(10px,1.7vw,16px)}
+.vertical .alert-box{left:5%;width:90%;padding:24px 18px}
+.vertical .alert-box h1{font-size:clamp(36px,7vw,64px)}
+.transition-wipe{position:absolute;z-index:10;inset:-20%;transform:translateX(-120%) skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(126,25,205,.9) 25%,rgba(192,91,255,.99) 48%,#fff 50%,rgba(177,69,255,.98) 54%,rgba(90,20,150,.9) 75%,transparent);filter:drop-shadow(0 0 25px #bd54ff);animation:wipe 1.15s cubic-bezier(.7,0,.2,1) forwards;pointer-events:none}
+.transition-wipe:before{content:"";position:absolute;inset:45% -15%;height:5px;background:#fff;box-shadow:0 0 15px #fff,0 0 35px #d26cff}
+.landing{min-height:100vh;overflow:auto;background:linear-gradient(135deg,#090611,#160a26);padding:34px;color:#fff;font-family:Arial,sans-serif}
+.landing h1{font-size:40px;margin:0 0 8px}
+.landing p{color:#ddc8f2;max-width:800px;line-height:1.5}
+.landing h2{font-size:22px;color:#e3baff;margin:28px 0 12px}
+.link-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;max-width:1120px}
+.link-grid a{display:block;padding:15px 16px;color:#fff;text-decoration:none;border:1px solid #b94dff;border-radius:13px;background:rgba(50,17,75,.48);box-shadow:0 0 12px rgba(185,77,255,.22);font-weight:800}
+.link-grid a:hover{background:rgba(125,40,180,.55);box-shadow:0 0 20px rgba(185,77,255,.65)}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes glow{0%,100%{box-shadow:0 0 8px var(--violet)}50%{box-shadow:0 0 22px var(--hot)}}
+@keyframes flicker{0%,94%,97%,100%{opacity:1}95%,96%{opacity:.75}}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes wipe{0%{transform:translateX(-120%) skewX(-18deg);opacity:0}10%{opacity:1}50%{transform:translateX(0) skewX(-18deg)}90%{opacity:1}100%{transform:translateX(120%) skewX(-18deg);opacity:0}}
+@media(max-width:700px){.vertical .copy h1{font-size:12vw}.vertical .info-content{top:54%}.vertical .info-menu{top:14%}.events-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div id="landing" class="landing" hidden></div>
+<div id="screen"><img id="character" class="character" alt=""><div id="content"></div></div>
+<script>
+let MASCOT='';
+async function loadMascot(){
+ const parts=[];
+ for(let i=1;i<=5;i++){
+  const response=await fetch('./mascot-'+i+'.txt',{cache:'force-cache'});
+  if(!response.ok) throw new Error('Mascot asset '+i+' unavailable');
+  parts.push((await response.text()).trim());
+ }
+ MASCOT='data:image/webp;base64,'+parts.join('');
+}
+
+const params=new URLSearchParams(location.search);
+const platform=(params.get('platform')||'twitch').toLowerCase();
+const scene=(params.get('scene')||'menu').toLowerCase();
+const isTikTok=platform==='tiktok';
+const screen=document.getElementById('screen');
+const content=document.getElementById('content');
+const character=document.getElementById('character');
+const base=location.pathname;
+function socialLinks(){return isTikTok?'<span class="social">TIKTOK / blk0201</span><span class="social">TWITCH / blk0201</span><span class="social">YOUTUBE / blk0201</span><span class="social">KICK / blk0201</span>':'<span class="social">TWITCH / blk0201</span><span class="social">YOUTUBE / blk0201</span><span class="social">TIKTOK / blk0201</span><span class="social">INSTAGRAM / @a_gyula</span><span class="social">KICK / blk0201</span>'}
+function characterTag(){return '<img class="character" src="'+MASCOT+'" alt="" aria-hidden="true">'}
+function titleScene(title, subtitle, extra=''){return '<section class="'+extra+'"><div class="kicker">'+(subtitle||'')+'</div><h1>'+title+'</h1><div class="neonline"></div></section><div class="socials">'+socialLinks()+'</div>'}
+function panel(label, cls, body=''){return '<div class="panel '+cls+'"><span class="tag">'+label+'</span>'+body+'</div>'}
+function infoScene(){
+ const info={RÓLAM:'Üdv a BLK0201 csatornáján! Gaming, FPS és közösségi pillanatok.',SETUP:'Ide kerül a számítógéped és perifériáid felszerelése.',ELŐFIZETÉS:'Köszönöm, ha előfizetéssel támogatod a csatornámat!',PARANCSOK:'!discord • !social • !setup • !top',BEÁLLÍTÁSOK:'Stream információk és közösségi szabályok.',TÁMOGATÁS:'Köszönöm minden támogatásodat!',KICK:'Kick: blk0201',LINKEK:'A fontos közösségi és stream linkek.',TIKTOK:'TikTok: blk0201','TOVÁBBI INFÓK':'Köszönöm, hogy a BLK0201 közösség tagja vagy!'};
+ const keys=Object.keys(info);
+ return '<div class="info-menu">'+keys.map((k,i)=>'<button class="menu-btn '+(i===0?'active':'')+'" data-info="'+k+'">'+k+'</button>').join('')+'</div><div class="panel info-content" id="infoContent"><h2>RÓLAM</h2><p>'+info['RÓLAM']+'</p></div>';
+}
+function eventsScene(){return '<div class="events-grid">'+[['LEGUTÓBBI KÖVETŐ','–'],['FELIRATKOZÓ','–'],['TÁMOGATÓ','–'],['RAID','–']].map(x=>'<div class="panel"><span class="small">'+x[0]+'</span><strong class="value">'+x[1]+'</strong></div>').join('')+'</div>'}
+function liveScene(){
+ if(isTikTok){
+  return '<div class="v-head"><div class="kicker">ÉLŐ KÖZVETÍTÉS</div><div class="small">● LIVE</div></div>'+panel('JÁTÉKKÉP','v-game','<div class="neonline" style="position:absolute;left:5%;right:5%;bottom:12px"></div>')+panel('WEBCAM','v-webcam')+panel('CHAT','v-chat','<div class="chat-list" id="chatList"></div>')+'<div class="v-lower">'+[['ÚJ KÖVETŐ','lastFollow'],['AJÁNDÉK','lastGift'],['MEGOSZTÁS','lastShare']].map(x=>'<div class="panel"><span class="small">'+x[0]+'</span><strong class="value" id="'+x[1]+'">–</strong></div>').join('')+'</div>';
+ }
+ return panel('JÁTÉKKÉP','game','<div class="neonline"></div>')+panel('CHAT','chat','<div class="chat-list" id="chatList"></div>')+panel('WEBCAM','webcam')+'<div class="lower">'+[['LEGUTÓBBI KÖVETŐ','–'],['FELIRATKOZÓ','–'],['TÁMOGATÓ','–']].map(x=>'<div class="panel"><span class="small">'+x[0]+'</span><strong class="value">'+x[1]+'</strong></div>').join('')+'</div>';
+}
+function supportScene(){return '<div class="supports">'+[['LEGUTÓBBI KÖVETŐ','–'],['FELIRATKOZÓ','–'],['TÁMOGATÓ','–'],['LEGUTÓBBI RAID','–']].map(x=>'<div class="panel"><span class="small">'+x[0]+'</span><strong class="value">'+x[1]+'</strong></div>').join('')+'</div>'}
+function alertScene(){const type=params.get('type')||'ÚJ KÖVETŐ';const name=params.get('name')||'BLK0201 KÖZÖSSÉG';const msg=params.get('message')||'KÖSZÖNJÜK, HOGY ITT VAGY!';return '<div class="panel alert-box"><div class="kicker">'+escapeHtml(type)+'</div><h1>'+escapeHtml(name)+'</h1><p>'+escapeHtml(msg)+'</p></div>'}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ if(scene==='menu'){
+  document.getElementById('screen').hidden=true;
+  const l=document.getElementById('landing'); l.hidden=false;
+  const scenes=[['Kezdőképernyő – HAMAROSAN KEZDÜNK','start'],['Élő adás','live'],['Szünet','pause'],['Közvetítés vége','end'],['Offline','offline'],['Alert / értesítés','alert'],['Információs panel','info'],['Támogatói sáv','support'],['Legutóbbi események','events'],['Chat','chat'],['Neon átmenet','transition']];
+  l.innerHTML='<h1>BLK0201 – Böngészőforrások</h1><p>Válaszd ki a platformot és a jelenetet. Az OBS Browser Source mezőbe az adott linket másold be.</p>'+['twitch','tiktok'].map(p=>'<h2>'+p.toUpperCase()+'</h2><div class="link-grid">'+scenes.map(s=>'<a href="?platform='+p+'&scene='+s[1]+'">'+s[0]+' – '+(p==='twitch'?'1920×1080':'1080×1920')+'</a>').join('')+'</div>').join('');
+  return;
+ }
+ document.getElementById('screen').hidden=false;
+ document.getElementById('landing').hidden=true;
+ screen.className=(isTikTok?'vertical ':'')+(['live','chat','events','support','info','alert'].includes(scene)?'live':'');
+ character.src=MASCOT;
+ if(scene==='start') content.innerHTML=titleScene('HAMAROSAN<br><em>KEZDÜNK</em>','KÉSZÜLJETEK','copy');
+ else if(scene==='pause') content.innerHTML=titleScene('SZÜNET','HAMAROSAN VISSZATÉREK','break-copy');
+ else if(scene==='end') content.innerHTML=titleScene('VÉGE A<br>STREAMNEK','KÖSZÖNÖM, HOGY ITT VOLTÁL','end-copy');
+ else if(scene==='offline') content.innerHTML=titleScene('OFFLINE','JELENLEG NEM VAGYOK ELÉRHETŐ','offline-copy');
+ else if(scene==='live') content.innerHTML=liveScene();
+ else if(scene==='info') content.innerHTML=infoScene();
+ else if(scene==='support') content.innerHTML=supportScene();
+ else if(scene==='events') content.innerHTML=eventsScene();
+ else if(scene==='chat') content.innerHTML=panel('CHAT','chat','<div class="chat-list" id="chatList"></div>');
+ else if(scene==='alert') content.innerHTML=alertScene();
+ else if(scene==='transition') content.innerHTML='<div class="transition-wipe"></div>';
+ else content.innerHTML=titleScene('HAMAROSAN<br><em>KEZDÜNK</em>','KÉSZÜLJETEK','copy');
+ if(isTikTok && scene==='start'){document.querySelector('.copy')?.style.setProperty('top','24%');}
+}
+loadMascot().then(()=>render()).catch(()=>render());
+const infoData={RÓLAM:'Üdv a BLK0201 csatornáján! Gaming, FPS és közösségi pillanatok.',SETUP:'Ide kerül a számítógéped és perifériáid felszerelése.',ELŐFIZETÉS:'Köszönöm, ha előfizetéssel támogatod a csatornámat!',PARANCSOK:'!discord • !social • !setup • !top',BEÁLLÍTÁSOK:'Stream információk és közösségi szabályok.',TÁMOGATÁS:'Köszönöm minden támogatásodat!',KICK:'Kick: blk0201',LINKEK:'A fontos közösségi és stream linkek.',TIKTOK:'TikTok: blk0201','TOVÁBBI INFÓK':'Köszönöm, hogy a BLK0201 közösség tagja vagy!'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-info]');if(!b)return;document.querySelectorAll('[data-info]').forEach(x=>x.classList.toggle('active',x===b));const box=document.getElementById('infoContent');if(box){box.innerHTML='';const h=document.createElement('h2'),p=document.createElement('p');h.textContent=b.dataset.info;p.textContent=infoData[b.dataset.info]||'';box.append(h,p);}});
+function addChat(n,m){const list=document.getElementById('chatList');if(!list||!m)return;const row=document.createElement('div');row.className='chat-message';const strong=document.createElement('strong');strong.textContent=n+':';const span=document.createElement('span');span.textContent=m;row.append(strong,span);list.appendChild(row);while(list.children.length>5)list.firstChild.remove();}
+// TikFinity: a helyi Desktop alkalmazás Event API kapcsolata a TikTok élő widget nézetében.
+if(isTikTok && ['live','chat','events','support'].includes(scene)){
+ let socket;const connect=()=>{try{socket=new WebSocket('ws://localhost:21213/');socket.onmessage=e=>{let packet;try{packet=JSON.parse(e.data)}catch{return}const d=packet.data||{},type=String(packet.event||'').toLowerCase(),name=d.nickname||d.displayName||d.uniqueId||d.username||'Néző';if(type==='chat')addChat(name,d.comment||d.message||d.text||'');if(type==='follow'){const el=document.getElementById('lastFollow');if(el)el.textContent=name;}if(type==='gift'){const el=document.getElementById('lastGift');if(el)el.textContent=name+' – '+(d.giftName||d.name||'Ajándék');}if(type==='share'){const el=document.getElementById('lastShare');if(el)el.textContent=name;}if(['follow','gift','share'].includes(type)){const el=document.getElementById('chatList');if(el)addChat('BLK0201',type==='gift'?'Ajándék érkezett':type==='share'?'Megosztotta a streamet':'Új követő');}};socket.onclose=()=>setTimeout(connect,3000);socket.onerror=()=>{};}catch(e){setTimeout(connect,3000)}};connect();
+}
+</script>
+</body>
+</html>
