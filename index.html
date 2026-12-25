@@ -103,12 +103,12 @@ h1 em{color:#d98aff;font-style:italic}
 <script>
 let MASCOT='';
 async function loadMascot(){
- const parts=[];
- for(let i=1;i<=5;i++){
-  const response=await fetch('./mascot-'+i+'.txt',{cache:'force-cache'});
-  if(!response.ok) throw new Error('Mascot asset '+i+' unavailable');
-  parts.push((await response.text()).trim());
- }
+ const files=['avatar-1.txt','avatar-2a.txt','avatar-2b.txt','avatar-2c.txt','avatar-2d.txt','avatar-2e.txt'];
+ const parts=await Promise.all(files.map(async file=>{
+  const response=await fetch('./'+file,{cache:'no-store'});
+  if(!response.ok) throw new Error('Mascot asset '+file+' unavailable');
+  return (await response.text()).trim();
+ }));
  MASCOT='data:image/webp;base64,'+parts.join('');
 }
 
